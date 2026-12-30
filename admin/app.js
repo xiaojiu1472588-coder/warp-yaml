@@ -2824,7 +2824,7 @@
     /* 与后端一致：mihomo 保留名 / WARP 节点名形态 / VPN Gate 节点名形态 */
     var CHAIN_RESERVED_NAMES = ["🚀 节点选择", "⚡ 自动选择", "🏠 落地选择", "DIRECT", "REJECT", "GLOBAL", "PASS"];
     var CHAIN_WARP_LABELS = ["AmneziaWG", "MASQUE_H2", "MASQUE_H3"];
-    var CHAIN_WARP_NAME_RE = /^(?:AmneziaWG|MASQUE_H2|MASQUE_H3)(?:-\d+)+$/;
+    var CHAIN_WARP_NAME_RE = /^(?:\u{1F310} 自动地区-)?(?:AmneziaWG|MASQUE_H2|MASQUE_H3)(?:-\d+)+$/u;
     var CHAIN_VPNGATE_NAME_RE = /-(?:住宅|机房)-\d+$/;
     /* CM 池条目验证并发度 / 已添加节点全部测试并发度 */
     var CHAIN_CM_CHECK_WORKERS = 6;
