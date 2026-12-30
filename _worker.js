@@ -1598,9 +1598,9 @@ sniffer:
 #    __VPNGATE_PROXIES__ 行 = VPN Gate OpenVPN 落地节点（无可用节点时整行删除）
 # ---------------------------------------------------------------------------
 proxies:
-  __PROXIES__
-  __CHAIN_PROXIES__
   __VPNGATE_PROXIES__
+  __CHAIN_PROXIES__
+  __PROXIES__
 
 # ---------------------------------------------------------------------------
 # 7. proxy-groups（分组名被 rules 与生成器引用，改名需同步改 rules）
@@ -2612,7 +2612,7 @@ function 生成proxies(wg, masque, endpoints = CFG.endpoints, includeIpv6 = fals
     for (const protocol of PROTOCOL_ORDER) {
         // 每协议独立展开（序号各自从 1 起）；IPv6 来源时同协议 IPv4 在前、IPv6 补充节点在后，序号连续
         expandEndpoints(protocol, masque, endpoints, includeIpv6).forEach((endpoint, index) => {
-            const baseName = `${protocol}-${index + 1}`;
+            const baseName = `\u{1F310} 自动地区-${protocol}-${index + 1}`;
             const name = uniqueNodeName(used, baseName);
             nodeNames.push(name);
             blocks.push(renderProxy(protocol, wg, masque, endpoint, name));
@@ -3051,7 +3051,7 @@ function 生成Shadowrocket链接(wg, masque, endpoints = CFG.endpoints, include
 
     for (const protocol of PROTOCOL_ORDER) {
         expandEndpoints(protocol, masque, endpoints, includeIpv6).forEach((endpoint, index) => {
-            const name = uniqueNodeName(used, `${protocol}-${index + 1}`);
+            const name = uniqueNodeName(used, `\u{1F310} 自动地区-${protocol}-${index + 1}`);
             if (protocol === PROTOCOL_AWG) {
                 links.push(shadowrocketWgLink(wg, endpoint, name));
             } else {
@@ -4509,7 +4509,7 @@ function escapeRegExpText(text) {
 
 /** WARP 节点名形态：<协议标签>-<序号>（uniqueNodeName 冲突时还会追加 -2 / -3 ...）。 */
 const CHAIN_WARP_NAME_RE = new RegExp(
-    "^(?:" + [PROTOCOL_AWG, PROTOCOL_H2, PROTOCOL_H3].map(escapeRegExpText).join("|") + ")(?:-\\d+)+$"
+    "^(?:\u{1F310} 自动地区-)?(?:" + [PROTOCOL_AWG, PROTOCOL_H2, PROTOCOL_H3].map(escapeRegExpText).join("|") + ")(?:-\\d+)+$"
 );
 
 /** VPN Gate 落地节点名形态：以 -住宅-<n> / -机房-<n> 结尾。 */
