@@ -3073,8 +3073,18 @@ function 生成Shadowrocket链接(wg, masque, endpoints = CFG.endpoints, include
  * @param {boolean} [includeIpv6] 是否为 IPv6 来源请求（为 true 时追加各协议 ipv6s 补充节点）
  * @returns {string} Base64 订阅正文（UTF-8 安全）
  */
-function 生成Shadowrocket订阅(wg, masque, endpoints = CFG.endpoints, includeIpv6 = false) {
+function 生成Shadowrocket订阅(wg, masque, endpoints = CFG.endpoints, includeIpv6 = false, vpnGateNodes = []) {
     const links = 生成Shadowrocket链接(wg, masque, endpoints, includeIpv6);
+    // VPN Gate 落地节点排最前: 备注带国旗+国家; WARP 主节点保留 🌐 自动地区, 不假标国家。
+    const 落地链接 = (Array.isArray(vpnGateNodes) ? vpnGateNodes : [])
+        .filter(n => n && n.host && n.port && n.ca && n.cert && n.key && /[\u{1F1E6}-\u{1F1FF}]{2}/u.test(String(n.name || "")))
+        .slice().sort(compareVpnGateNames)
+        .map(n => {
+            const q = new URLSearchParams({ proto: n.proto || "tcp", ca: n.ca, cert: n.cert, key: n.key });
+            for (const k of ["cipher", "auth", "username", "password", "tlsAuth", "tls_auth", "tlsCrypt", "tls_crypt", "remoteCertTls"]) if (n[k]) q.set(k, n[k]);
+            return "openvpn://" + n.host + ":" + n.port + "?" + q.toString() + "#" + encodeURIComponent(n.name);
+        });
+    links.unshift(...落地链接);
     if (!links.length) throw new Error("shadowrocket subscription is empty");
     return b64(te.encode(links.join("\n")));
 }
@@ -4401,10 +4411,10 @@ async function handleSub(env, url, ua, includeIpv6 = false) {
     let body = "";
     try {
         if (shadowrocket) {
-            // 小火箭订阅不含落地节点：不请求 VPN Gate、也不读 / 不写 vpngate:pool:v2，
+            // 小火箭订阅含带国旗国家的 VPN Gate 落地节点并排最前，其后 WARP 主节点（🌐 自动地区）：不请求 VPN Gate、也不读 / 不写 vpngate:pool:v2，
             // 但同样实时拉一次 admin/ips.json 决定节点端点
-            const endpoints = await resolveEndpoints(env, ua);
-            body = 生成Shadowrocket订阅(wg, masque, endpoints, includeIpv6);
+            const [vpnGateNodes, endpoints] = await Promise.all([loadVPNGatePool(env), resolveEndpoints(env, ua)]);
+            body = 生成Shadowrocket订阅(wg, masque, endpoints, includeIpv6, vpnGateNodes);
         } else {
             // YAML 订阅：并行取 VPN Gate 落地节点（库存 + 上游最新版合并）、在线端点配置与
             // 链式落地节点（直读 KV）。三者都永不抛错：落地节点为空时「🏠 落地选择」只剩
